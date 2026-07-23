@@ -23,6 +23,11 @@ add_executable(benchmark bench/benchmark.cpp)
 target_link_libraries(benchmark PRIVATE orderbook)
 target_compile_options(benchmark PRIVATE -O3)
 
+# --- Avellaneda-Stoikov market-making simulation ----------------------------
+add_executable(market_maker src/market_maker_sim.cpp)
+target_link_libraries(market_maker PRIVATE orderbook)
+target_compile_options(market_maker PRIVATE -O3)
+
 # --- Tests (GoogleTest, fetched automatically) ------------------------------
 include(FetchContent)
 FetchContent_Declare(
@@ -33,7 +38,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(orderbook_tests tests/test_orderbook.cpp)
+add_executable(orderbook_tests tests/test_orderbook.cpp tests/test_market_maker.cpp)
 target_link_libraries(orderbook_tests PRIVATE orderbook GTest::gtest_main)
 
 include(GoogleTest)

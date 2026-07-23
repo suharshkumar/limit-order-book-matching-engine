@@ -4,7 +4,8 @@ A from-scratch **limit order book** with a **price-time-priority matching engine
 core data structure at the heart of every exchange and electronic trading venue.
 
 Supports real order types (`LIMIT`, `MARKET`, `IOC`, `FOK`), cancel and modify,
-**O(1) average-time cancels**, L2 depth snapshots, and a latency benchmark harness.
+**O(1) average-time cancels**, L2 depth snapshots, a latency benchmark harness, and
+an **Avellaneda-Stoikov market-making** simulation.
 
 ## Features
 
@@ -50,6 +51,23 @@ latency  p99.9 :  1208 ns
 > `std::map`/`std::list` node allocation — which is exactly what the memory-pool
 > item on the roadmap targets. Reproduce with `./build/benchmark 1000000`.
 
+## Market making (Avellaneda–Stoikov)
+
+A market maker earns the spread but takes on **inventory risk**. The
+[Avellaneda-Stoikov model](include/orderbook/MarketMaker.h) solves for the optimal
+quotes: it skews around a *reservation price* that leans away from your inventory,
+and sets a spread that scales with volatility, risk aversion, and time remaining.
+`market_maker` runs a Monte Carlo comparison against a naive fixed-spread maker:
+
+```
+Maker                  | mean PnL | PnL std | inv RMS | max |inv| | PnL/inv-risk
+Avellaneda-Stoikov     |    62.49 |    7.20 |    1.58 |       13  | 39.67
+Symmetric (naive)      |    64.95 |   14.23 |    6.00 |       32  | 10.83
+```
+
+Same spread PnL, but A-S holds **~4× less inventory** and has **half the PnL
+variance** — a 3.7× better risk-adjusted result. Inventory control is the point.
+
 ## Build & run
 
 ```bash
@@ -58,7 +76,8 @@ cmake --build build
 
 ./build/demo               # walk-through of every order type (src/main.cpp)
 ./build/benchmark 1000000  # latency + throughput report
-ctest --test-dir build     # 13 unit tests
+./build/market_maker       # Avellaneda-Stoikov vs naive market-making sim
+ctest --test-dir build     # 18 unit tests
 ```
 
 Requires CMake ≥ 3.14 and a C++17 compiler. GoogleTest is fetched automatically.
@@ -66,10 +85,10 @@ Requires CMake ≥ 3.14 and a C++17 compiler. GoogleTest is fetched automaticall
 ## Project layout
 
 ```
-include/orderbook/   Order.h, OrderBook.h   (public API + templated matcher)
-src/                 OrderBook.cpp, main.cpp
+include/orderbook/   Order.h, OrderBook.h, MarketMaker.h   (API + matcher + A-S)
+src/                 OrderBook.cpp, main.cpp, market_maker_sim.cpp
 bench/               benchmark.cpp
-tests/               test_orderbook.cpp      (GoogleTest)
+tests/               test_orderbook.cpp, test_market_maker.cpp   (GoogleTest)
 ```
 
 ## Roadmap
